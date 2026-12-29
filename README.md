@@ -1,5 +1,11 @@
 # FixMate – Home Service Provider Web Application
 
+
+<p align="center">
+  <img src="./logo.png.jpeg" alt="FixMate Logo" width="200">
+</p>
+
+
 ## About the Project
 
 FixMate is a web-based home service platform that helps users explore home services, connect with service providers, and book services easily.
