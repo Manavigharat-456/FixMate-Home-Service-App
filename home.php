@@ -1,27 +1,22 @@
+
 <?php
-// FixMate - Homepage (index.php)
-// Session start for potential user login simulation
+// FixMate - Homepage
 session_start();
 
-// FORCE USER TO BE LOGGED IN BY DEFAULT (as requested - Login nahi chahiye, directly Logout de do)
-if (!isset($_SESSION['user_logged_in']) || $_SESSION['user_logged_in'] !== true) {
-    // Auto login with default user
-    $_SESSION['user_logged_in'] = true;
-    $_SESSION['user_name'] = 'John Doe';
-    $_SESSION['user_email'] = 'john@example.com';
-    $_SESSION['user_phone'] = '+1 234 567 890';
-}
+$isLoggedIn = isset($_SESSION['user_logged_in']) && $_SESSION['user_logged_in'] === true;
+$currentUser = $_SESSION['user_name'] ?? '';
 
-$isLoggedIn = true; // Always logged in
-$currentUser = $_SESSION['user_name'] ?? 'John Doe';
-
-// Handle AJAX booking request (for demo)
-if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_SERVER['HTTP_X_REQUESTED_WITH']) && strtolower($_SERVER['HTTP_X_REQUESTED_WITH']) == 'xmlhttprequest') {
+// Handle AJAX booking and logout requests
+if (
+    $_SERVER['REQUEST_METHOD'] === 'POST' &&
+    isset($_SERVER['HTTP_X_REQUESTED_WITH']) &&
+    strtolower($_SERVER['HTTP_X_REQUESTED_WITH']) === 'xmlhttprequest'
+) {
     header('Content-Type: application/json');
+
     $input = json_decode(file_get_contents('php://input'), true);
-    
+
     if ($input && isset($input['action']) && $input['action'] === 'book_service') {
-        // Simulate saving booking to database
         $booking = [
             'full_name' => $input['full_name'] ?? '',
             'phone' => $input['phone'] ?? '',
@@ -34,27 +29,29 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_SERVER['HTTP_X_REQUESTED_WI
             'booking_time' => date('Y-m-d H:i:s'),
             'status' => 'pending'
         ];
-        
-        // In a real application, you would save to database here
+
         if (!isset($_SESSION['bookings'])) {
             $_SESSION['bookings'] = [];
         }
+
         $_SESSION['bookings'][] = $booking;
-        
-        echo json_encode(['success' => true, 'message' => 'Booking confirmed! We will contact you shortly.', 'booking' => $booking]);
+
+        echo json_encode([
+            'success' => true,
+            'message' => 'Booking confirmed! We will contact you shortly.',
+            'booking' => $booking
+        ]);
         exit;
     }
-    
-    // Handle logout
+
     if ($input && isset($input['action']) && $input['action'] === 'logout') {
+        session_unset();
         session_destroy();
-        session_start();
-        // Auto login again after logout (as requested)
-        $_SESSION['user_logged_in'] = true;
-        $_SESSION['user_name'] = 'John Doe';
-        $_SESSION['user_email'] = 'john@example.com';
-        $_SESSION['user_phone'] = '+1 234 567 890';
-        echo json_encode(['success' => true, 'message' => 'Logged out and reset to default']);
+
+        echo json_encode([
+            'success' => true,
+            'message' => 'Logged out successfully'
+        ]);
         exit;
     }
 }
@@ -65,10 +62,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_SERVER['HTTP_X_REQUESTED_WI
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>FixMate | Complete Home Services & Repairs</title>
-    <!-- Font Awesome 6 (free CDN for icons) -->
+
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
-    <!-- Google Fonts: Poppins for modern look -->
+
     <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+
     <style>
         * {
             margin: 0;
@@ -77,7 +75,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_SERVER['HTTP_X_REQUESTED_WI
             font-family: 'Poppins', sans-serif;
         }
 
-        /* Color variables */
         :root {
             --primary-dark: #0A3F6C;
             --primary: #0E5A9C;
@@ -291,7 +288,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_SERVER['HTTP_X_REQUESTED_WI
             border-radius: 4px;
         }
 
-        /* Two row grid layout - exactly 4 cards per row */
         .services-grid {
             max-width: 1200px;
             margin: 0 auto;
@@ -353,7 +349,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_SERVER['HTTP_X_REQUESTED_WI
             color: white;
         }
 
-        /* Responsive for tablets and mobile */
         @media (max-width: 1024px) {
             .services-row {
                 grid-template-columns: repeat(2, 1fr);
@@ -635,14 +630,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_SERVER['HTTP_X_REQUESTED_WI
                 flex-direction: column;
                 gap: 1rem;
             }
+
             .nav-links {
                 flex-wrap: wrap;
                 justify-content: center;
                 gap: 1rem;
             }
+
             .hero-content h2 {
                 font-size: 2rem;
             }
+
             .toast-msg {
                 white-space: normal;
                 text-align: center;
@@ -651,11 +649,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_SERVER['HTTP_X_REQUESTED_WI
         }
     </style>
 </head>
+
 <body>
 
 <div id="toast" class="toast-msg"></div>
 
-<!-- Navbar with Logo - Only Logout button, no Login -->
+<!-- Navbar -->
 <nav class="navbar">
     <div class="logo">
         <div class="logo-img">
@@ -663,61 +662,69 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_SERVER['HTTP_X_REQUESTED_WI
         </div>
         <h1>Fix<span>Mate</span></h1>
     </div>
+
     <ul class="nav-links">
         <li><a href="#" class="active">Home</a></li>
         <li><a href="#services">Services</a></li>
         <li><a href="#about">About</a></li>
         <li><a href="#contact">Contact</a></li>
-        <li class="user-greeting">
-            <span><i class="fas fa-user-circle"></i> <?php echo htmlspecialchars($currentUser); ?></span>
-            <button class="logout-btn" id="logoutBtn">Logout</button>
-        </li>
+
+        <?php if ($isLoggedIn): ?>
+            <li class="user-greeting">
+                <span>
+                    <i class="fas fa-user-circle"></i>
+                    <?php echo htmlspecialchars($currentUser); ?>
+                </span>
+                <button class="logout-btn" id="logoutBtn">Logout</button>
+            </li>
+        <?php else: ?>
+            <li><a href="login.php">Login</a></li>
+            <li><a href="register.php">Register</a></li>
+        <?php endif; ?>
     </ul>
 </nav>
 
-<!-- Hero Section with Image -->
+<!-- Hero Section -->
 <section class="hero">
     <div class="hero-content">
         <h2>Complete Home <span style="color:#FFBA0D;">Services & Repairs</span></h2>
         <p>Book trusted home service professionals at your doorstep, anytime. From repairs to nursing care, we've got you covered.</p>
         <button class="btn-primary" id="bookHeroBtn">Book a Service</button>
     </div>
+
     <div class="hero-image">
         <img src="https://placehold.co/600x450/0E5A9C/FFFFFF?text=FixMate+%7C+Your+Home+Service+Partner&font=poppins" alt="FixMate Hero Image - Professional Home Services">
     </div>
 </section>
 
-<!-- Services Section - 4 cards in upper row, 4 cards in lower row -->
+<!-- Services Section -->
 <section class="services-section" id="services">
     <h2 class="section-title">Our Services</h2>
+
     <div class="services-grid">
-        <!-- Upper Row - 4 Cards -->
+
         <div class="services-row">
-            <!-- General Repair -->
             <div class="service-card">
                 <i class="fas fa-wrench"></i>
                 <h3>General Repair</h3>
                 <p>Home appliance & fixture repairs</p>
                 <button class="book-now-btn service-book" data-service="General Repair">Book Now</button>
             </div>
-            
-            <!-- Electrical Repair -->
+
             <div class="service-card">
                 <i class="fas fa-bolt"></i>
                 <h3>Electrical Repair</h3>
                 <p>Wiring, fixtures & electrical fixes</p>
                 <button class="book-now-btn service-book" data-service="Electrical Repair">Book Now</button>
             </div>
-            
-            <!-- Cleaning Service -->
+
             <div class="service-card">
                 <i class="fas fa-broom"></i>
                 <h3>Cleaning Service</h3>
                 <p>Deep cleaning & sanitization</p>
                 <button class="book-now-btn service-book" data-service="Cleaning">Book Now</button>
             </div>
-            
-            <!-- Application Repair -->
+
             <div class="service-card">
                 <i class="fas fa-laptop-code"></i>
                 <h3>Application Repair</h3>
@@ -725,34 +732,29 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_SERVER['HTTP_X_REQUESTED_WI
                 <button class="book-now-btn service-book" data-service="Application Repair">Book Now</button>
             </div>
         </div>
-        
-        <!-- Lower Row - 4 Cards -->
+
         <div class="services-row">
-            <!-- Carpenter -->
             <div class="service-card">
                 <i class="fas fa-hammer"></i>
                 <h3>Carpenter</h3>
                 <p>Furniture repair, installation & woodwork</p>
                 <button class="book-now-btn service-book" data-service="Carpenter">Book Now</button>
             </div>
-            
-            <!-- Moving & Logistics -->
+
             <div class="service-card">
                 <i class="fas fa-truck-moving"></i>
                 <h3>Moving & Logistics</h3>
                 <p>Safe packing, moving & relocation</p>
                 <button class="book-now-btn service-book" data-service="Moving & Logistics">Book Now</button>
             </div>
-            
-            <!-- Home Nursing -->
+
             <div class="service-card">
                 <i class="fas fa-hospital-user"></i>
                 <h3>Home Nursing</h3>
                 <p>Professional nursing care at home</p>
                 <button class="book-now-btn service-book" data-service="Home Nursing">Book Now</button>
             </div>
-            
-            <!-- Cook/Chef -->
+
             <div class="service-card">
                 <i class="fas fa-utensils"></i>
                 <h3>Cook/Chef</h3>
@@ -760,12 +762,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_SERVER['HTTP_X_REQUESTED_WI
                 <button class="book-now-btn service-book" data-service="Cook/Chef">Book Now</button>
             </div>
         </div>
+
     </div>
 </section>
 
 <!-- Why Choose FixMate -->
 <section class="why-choose" id="about">
     <h2 class="section-title">Why Choose FixMate?</h2>
+
     <div class="features">
         <div class="feature-item"><i class="fas fa-clock"></i><h3>24/7 Support</h3><p>Always available for emergencies</p></div>
         <div class="feature-item"><i class="fas fa-shield-alt"></i><h3>Trusted Pros</h3><p>Background verified experts</p></div>
@@ -775,30 +779,41 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_SERVER['HTTP_X_REQUESTED_WI
     </div>
 </section>
 
-<!-- Dashboard Section (Always visible since user is always logged in) -->
+<!-- Dashboard Section: Visible only to logged-in users -->
+<?php if ($isLoggedIn): ?>
+
 <section class="dashboard">
     <div class="dashboard-container">
+
         <div class="dashboard-header">
             <h2><i class="fas fa-tachometer-alt"></i> Welcome, <?php echo htmlspecialchars($currentUser); ?>!</h2>
             <p>At your fingertips today - Your easy appointment management</p>
         </div>
-        
+
         <div class="profile-card">
             <h3><i class="fas fa-user"></i> Profile Information</h3>
             <p><strong><?php echo htmlspecialchars($currentUser); ?></strong></p>
-            <p><?php echo htmlspecialchars($_SESSION['user_email'] ?? 'john@example.com'); ?></p>
-            <p><?php echo htmlspecialchars($_SESSION['user_phone'] ?? '+1 234 567 890'); ?></p>
+            <p><?php echo htmlspecialchars($_SESSION['user_email'] ?? ''); ?></p>
+            <p><?php echo htmlspecialchars($_SESSION['user_phone'] ?? ''); ?></p>
         </div>
-        
+
         <div class="bookings-table">
-            <h3 style="padding: 1rem; background: var(--primary); color: white; margin: 0;"><i class="fas fa-calendar-alt"></i> My Recent Bookings</h3>
+            <h3 style="padding: 1rem; background: var(--primary); color: white; margin: 0;">
+                <i class="fas fa-calendar-alt"></i> My Recent Bookings
+            </h3>
+
             <table>
                 <thead>
-                    <tr><th>Service</th><th>Date</th><th>Time</th><th>Status</th></tr>
+                    <tr>
+                        <th>Service</th>
+                        <th>Date</th>
+                        <th>Time</th>
+                        <th>Status</th>
+                    </tr>
                 </thead>
+
                 <tbody>
                     <?php
-                    // Sample bookings for demo
                     $sampleBookings = [
                         ['service' => 'Electrical Repair', 'date' => '25 May, 2024', 'time' => '10:00 AM', 'status' => 'Completed'],
                         ['service' => 'Cleaning Service', 'date' => '27 May, 2024', 'time' => '12:00 PM', 'status' => 'Completed'],
@@ -807,9 +822,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_SERVER['HTTP_X_REQUESTED_WI
                         ['service' => 'Home Nursing', 'date' => '15 June, 2024', 'time' => '11:00 AM', 'status' => 'Upcoming'],
                         ['service' => 'Cook/Chef', 'date' => '18 June, 2024', 'time' => '06:00 PM', 'status' => 'Upcoming']
                     ];
+
                     if (isset($_SESSION['bookings']) && count($_SESSION['bookings']) > 0) {
                         foreach (array_reverse($_SESSION['bookings']) as $booking) {
                             $statusClass = $booking['status'] == 'pending' ? 'status-pending' : '';
+
                             echo "<tr>";
                             echo "<td>" . htmlspecialchars($booking['service_type']) . "</td>";
                             echo "<td>" . htmlspecialchars($booking['booking_date']) . "</td>";
@@ -818,8 +835,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_SERVER['HTTP_X_REQUESTED_WI
                             echo "</tr>";
                         }
                     }
+
                     foreach ($sampleBookings as $booking) {
                         $statusClass = $booking['status'] == 'Pending' ? 'status-pending' : '';
+
                         echo "<tr>";
                         echo "<td>{$booking['service']}</td>";
                         echo "<td>{$booking['date']}</td>";
@@ -831,47 +850,117 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_SERVER['HTTP_X_REQUESTED_WI
                 </tbody>
             </table>
         </div>
+
     </div>
 </section>
+
+<?php endif; ?>
 
 <!-- Customer Reviews -->
 <section class="reviews">
     <h2 class="section-title">What Our Customers Say</h2>
+
     <div class="review-grid">
-        <div class="review-card"><i class="fas fa-quote-left"></i><p>"The carpenter fixed my broken wardrobe perfectly! Very professional and punctual."</p><div class="stars"><i class="fas fa-star"></i><i class="fas fa-star"></i><i class="fas fa-star"></i><i class="fas fa-star"></i><i class="fas fa-star"></i></div><h4>- Michael Chen</h4></div>
-        <div class="review-card"><i class="fas fa-quote-left"></i><p>"Hired a chef for my birthday party. Amazing food and presentation. Will book again!"</p><div class="stars"><i class="fas fa-star"></i><i class="fas fa-star"></i><i class="fas fa-star"></i><i class="fas fa-star"></i><i class="fas fa-star"></i></div><h4>- Priya Sharma</h4></div>
-        <div class="review-card"><i class="fas fa-quote-left"></i><p>"Moving team was efficient and careful with all my belongings. Stress-free relocation."</p><div class="stars"><i class="fas fa-star"></i><i class="fas fa-star"></i><i class="fas fa-star"></i><i class="fas fa-star"></i><i class="fas fa-star-half-alt"></i></div><h4>- David Wilson</h4></div>
-        <div class="review-card"><i class="fas fa-quote-left"></i><p>"The home nursing service was compassionate and professional. Highly recommend!"</p><div class="stars"><i class="fas fa-star"></i><i class="fas fa-star"></i><i class="fas fa-star"></i><i class="fas fa-star"></i><i class="fas fa-star"></i></div><h4>- Emily Watson</h4></div>
+        <div class="review-card">
+            <i class="fas fa-quote-left"></i>
+            <p>"The carpenter fixed my broken wardrobe perfectly! Very professional and punctual."</p>
+            <div class="stars"><i class="fas fa-star"></i><i class="fas fa-star"></i><i class="fas fa-star"></i><i class="fas fa-star"></i><i class="fas fa-star"></i></div>
+            <h4>- Michael Chen</h4>
+        </div>
+
+        <div class="review-card">
+            <i class="fas fa-quote-left"></i>
+            <p>"Hired a chef for my birthday party. Amazing food and presentation. Will book again!"</p>
+            <div class="stars"><i class="fas fa-star"></i><i class="fas fa-star"></i><i class="fas fa-star"></i><i class="fas fa-star"></i><i class="fas fa-star"></i></div>
+            <h4>- Priya Sharma</h4>
+        </div>
+
+        <div class="review-card">
+            <i class="fas fa-quote-left"></i>
+            <p>"Moving team was efficient and careful with all my belongings. Stress-free relocation."</p>
+            <div class="stars"><i class="fas fa-star"></i><i class="fas fa-star"></i><i class="fas fa-star"></i><i class="fas fa-star"></i><i class="fas fa-star-half-alt"></i></div>
+            <h4>- David Wilson</h4>
+        </div>
+
+        <div class="review-card">
+            <i class="fas fa-quote-left"></i>
+            <p>"The home nursing service was compassionate and professional. Highly recommend!"</p>
+            <div class="stars"><i class="fas fa-star"></i><i class="fas fa-star"></i><i class="fas fa-star"></i><i class="fas fa-star"></i><i class="fas fa-star"></i></div>
+            <h4>- Emily Watson</h4>
+        </div>
     </div>
 </section>
 
 <!-- Footer -->
 <footer id="contact">
     <div class="footer-content">
-        <div class="footer-col"><h4>FixMate</h4><p>Complete home services<br>On-demand professionals</p><p><i class="fas fa-map-marker-alt"></i> 123 Service Street, City</p></div>
-        <div class="footer-col"><h4>Quick Links</h4><p><a href="#">Home</a></p><p><a href="#services">Services</a></p><p><a href="#about">About</a></p><p><a href="#contact">Contact</a></p></div>
-        <div class="footer-col"><h4>Our Services</h4><p>Repairs & Maintenance</p><p>Application Repair</p><p>Home Nursing</p><p>Moving & Logistics</p><p>Personal Chef</p></div>
-        <div class="footer-col"><h4>Contact Us</h4><p><i class="fas fa-phone-alt"></i> +1 234 567 890</p><p><i class="fas fa-envelope"></i> hello@fixmate.com</p><p><i class="fas fa-clock"></i> 24/7 Customer Support</p></div>
-        <div class="footer-col"><h4>Follow Us</h4><div class="social-links"><a href="#"><i class="fab fa-facebook-f"></i></a><a href="#"><i class="fab fa-twitter"></i></a><a href="#"><i class="fab fa-instagram"></i></a><a href="#"><i class="fab fa-linkedin-in"></i></a></div></div>
+
+        <div class="footer-col">
+            <h4>FixMate</h4>
+            <p>Complete home services<br>On-demand professionals</p>
+            <p><i class="fas fa-map-marker-alt"></i> 123 Service Street, City</p>
+        </div>
+
+        <div class="footer-col">
+            <h4>Quick Links</h4>
+            <p><a href="#">Home</a></p>
+            <p><a href="#services">Services</a></p>
+            <p><a href="#about">About</a></p>
+            <p><a href="#contact">Contact</a></p>
+        </div>
+
+        <div class="footer-col">
+            <h4>Our Services</h4>
+            <p>Repairs & Maintenance</p>
+            <p>Application Repair</p>
+            <p>Home Nursing</p>
+            <p>Moving & Logistics</p>
+            <p>Personal Chef</p>
+        </div>
+
+        <div class="footer-col">
+            <h4>Contact Us</h4>
+            <p><i class="fas fa-phone-alt"></i> +1 234 567 890</p>
+            <p><i class="fas fa-envelope"></i> hello@fixmate.com</p>
+            <p><i class="fas fa-clock"></i> 24/7 Customer Support</p>
+        </div>
+
+        <div class="footer-col">
+            <h4>Follow Us</h4>
+            <div class="social-links">
+                <a href="#"><i class="fab fa-facebook-f"></i></a>
+                <a href="#"><i class="fab fa-twitter"></i></a>
+                <a href="#"><i class="fab fa-instagram"></i></a>
+                <a href="#"><i class="fab fa-linkedin-in"></i></a>
+            </div>
+        </div>
+
     </div>
-    <div class="copyright">&copy; 2025 FixMate — Your complete home service partner. All rights reserved.</div>
+
+    <div class="copyright">
+        &copy; 2025 FixMate — Your complete home service partner. All rights reserved.
+    </div>
 </footer>
 
 <!-- Booking Modal -->
 <div id="bookingModal" class="modal">
     <div class="modal-content">
+
         <span class="close-modal">&times;</span>
+
         <h2><i class="fas fa-calendar-check"></i> Book a Service</h2>
+
         <form id="bookingForm">
+
             <label>Full Name *</label>
             <input type="text" id="fullName" placeholder="Enter your full name" required>
-            
+
             <label>Phone Number *</label>
             <input type="tel" id="phone" placeholder="+1 234 567 890" required>
-            
+
             <label>Email *</label>
             <input type="email" id="email" placeholder="you@example.com" required>
-            
+
             <label>Service Type *</label>
             <select id="serviceType" required>
                 <option value="">Select a service</option>
@@ -884,10 +973,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_SERVER['HTTP_X_REQUESTED_WI
                 <option>Home Nursing</option>
                 <option>Cook/Chef</option>
             </select>
-            
+
             <label>Preferred Date *</label>
             <input type="date" id="bookingDate" required>
-            
+
             <label>Preferred Time Slot *</label>
             <select id="timeSlot" required>
                 <option>09:00 AM - 10:00 AM</option>
@@ -898,18 +987,23 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_SERVER['HTTP_X_REQUESTED_WI
                 <option>04:00 PM - 05:00 PM</option>
                 <option>06:00 PM - 07:00 PM</option>
             </select>
-            
+
             <label>Service Address *</label>
             <input type="text" id="address" placeholder="Your complete address" required>
-            
+
             <label>Special Requests (Optional)</label>
             <textarea id="specialRequests" rows="3" placeholder="Any specific instructions or requirements..."></textarea>
-            
+
             <button type="submit" style="background: var(--primary); color: white; width:100%; padding: 0.8rem; border: none; border-radius: 50px; font-weight: bold; margin-top: 1rem; cursor: pointer; font-size: 1rem;">
                 <i class="fas fa-check-circle"></i> Confirm Booking
             </button>
+
         </form>
-        <p style="font-size:0.7rem; margin-top:1rem; text-align:center; color:#888;">We'll contact you within 30 minutes to confirm your booking</p>
+
+        <p style="font-size:0.7rem; margin-top:1rem; text-align:center; color:#888;">
+            We'll contact you within 30 minutes to confirm your booking
+        </p>
+
     </div>
 </div>
 
@@ -921,49 +1015,60 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_SERVER['HTTP_X_REQUESTED_WI
         toast.style.display = 'block';
         setTimeout(() => toast.style.display = 'none', 3000);
     }
-    
+
     // AJAX helper
     async function postJSON(url, data) {
         const response = await fetch(url, {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+            headers: {
+                'Content-Type': 'application/json',
+                'X-Requested-With': 'XMLHttpRequest'
+            },
             body: JSON.stringify(data)
         });
+
         return response.json();
     }
-    
+
     // Booking modal logic
     const bookingModal = document.getElementById('bookingModal');
     const bookingForm = document.getElementById('bookingForm');
-    
+
     function openBookingModal(service = null) {
         if (service) {
             const serviceSelect = document.getElementById('serviceType');
-            if (serviceSelect) serviceSelect.value = service;
+            if (serviceSelect) {
+                serviceSelect.value = service;
+            }
         }
+
         bookingModal.style.display = 'flex';
     }
-    
+
     // Close modal functionality
     document.querySelectorAll('.close-modal').forEach(btn => {
         btn.addEventListener('click', () => {
             bookingModal.style.display = 'none';
         });
     });
-    
+
     window.addEventListener('click', (e) => {
-        if (e.target === bookingModal) bookingModal.style.display = 'none';
+        if (e.target === bookingModal) {
+            bookingModal.style.display = 'none';
+        }
     });
-    
+
     // Open booking modal from various buttons
     document.getElementById('bookHeroBtn').addEventListener('click', () => openBookingModal());
+
     document.querySelectorAll('.service-book').forEach(btn => {
         btn.addEventListener('click', () => openBookingModal(btn.dataset.service));
     });
-    
+
     // Handle booking form submission
     bookingForm.addEventListener('submit', async (e) => {
         e.preventDefault();
+
         const bookingData = {
             action: 'book_service',
             full_name: document.getElementById('fullName').value,
@@ -975,54 +1080,79 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_SERVER['HTTP_X_REQUESTED_WI
             address: document.getElementById('address').value,
             special_requests: document.getElementById('specialRequests').value
         };
-        
-        if (!bookingData.full_name || !bookingData.phone || !bookingData.email || !bookingData.booking_date || !bookingData.address || !bookingData.service_type) {
+
+        if (
+            !bookingData.full_name ||
+            !bookingData.phone ||
+            !bookingData.email ||
+            !bookingData.booking_date ||
+            !bookingData.address ||
+            !bookingData.service_type
+        ) {
             alert('Please fill all required fields');
             return;
         }
-        
+
         const result = await postJSON('', bookingData);
+
         if (result.success) {
             showToast(result.message);
             bookingModal.style.display = 'none';
             bookingForm.reset();
+
             document.getElementById('bookingDate').value = '';
+
             setTimeout(() => location.reload(), 1500);
         } else {
             alert('Booking failed. Please try again.');
         }
     });
-    
-    // Logout functionality - just reset and reload
+
+    // Logout functionality
     const logoutBtn = document.getElementById('logoutBtn');
+
     if (logoutBtn) {
         logoutBtn.addEventListener('click', async () => {
-            const result = await postJSON('', { action: 'logout' });
+            const result = await postJSON('', {
+                action: 'logout'
+            });
+
             if (result.success) {
-                showToast('Logged out, refreshing...');
-                setTimeout(() => location.reload(), 1000);
+                showToast('Logged out successfully');
+
+                setTimeout(() => {
+                    window.location.href = 'index.php';
+                }, 1000);
             }
         });
     }
-    
+
     // Set minimum date for booking to today
     const today = new Date().toISOString().split('T')[0];
     const dateInput = document.getElementById('bookingDate');
-    if (dateInput) dateInput.min = today;
-    
+
+    if (dateInput) {
+        dateInput.min = today;
+    }
+
     // Smooth scroll for anchor links
     document.querySelectorAll('a[href^="#"]').forEach(anchor => {
         anchor.addEventListener('click', function(e) {
             const href = this.getAttribute('href');
+
             if (href !== "#" && href !== "") {
                 const target = document.querySelector(href);
+
                 if (target) {
                     e.preventDefault();
-                    target.scrollIntoView({ behavior: 'smooth' });
+                    target.scrollIntoView({
+                        behavior: 'smooth'
+                    });
                 }
             }
         });
     });
 </script>
+
 </body>
 </html>

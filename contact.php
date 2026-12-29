@@ -1,27 +1,26 @@
+
 <?php
 // contact.php - Contact Page
 session_start();
 
-if (!isset($_SESSION['user_logged_in']) || $_SESSION['user_logged_in'] !== true) {
-    $_SESSION['user_logged_in'] = true;
-    $_SESSION['user_name'] = 'John Doe';
-}
-
 // Handle AJAX
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_SERVER['HTTP_X_REQUESTED_WITH'])) {
     header('Content-Type: application/json');
+
     $input = json_decode(file_get_contents('php://input'), true);
-    
+
     if ($input && isset($input['action']) && $input['action'] === 'contact_message') {
-        echo json_encode(['success' => true, 'message' => 'Message sent successfully! We will get back to you soon.']);
+        echo json_encode([
+            'success' => true,
+            'message' => 'Message sent successfully! We will get back to you soon.'
+        ]);
         exit;
     }
-    
+
     if ($input && isset($input['action']) && $input['action'] === 'logout') {
+        session_unset();
         session_destroy();
-        session_start();
-        $_SESSION['user_logged_in'] = true;
-        $_SESSION['user_name'] = 'John Doe';
+
         echo json_encode(['success' => true]);
         exit;
     }
@@ -75,6 +74,7 @@ include 'header.php';
             <div class="info-item"><i class="fas fa-envelope"></i><div><strong>Email</strong><br>hello@fixmate.com<br>support@fixmate.com</div></div>
             <div class="info-item"><i class="fas fa-clock"></i><div><strong>Working Hours</strong><br>24/7 Customer Support<br>Service available 365 days</div></div>
         </div>
+
         <div class="contact-form">
             <h3>Send Us a Message</h3>
             <form id="contactForm">
@@ -86,6 +86,7 @@ include 'header.php';
             </form>
         </div>
     </div>
+
     <div class="map-container">
         <img src="https://placehold.co/1200x300/0E5A9C/FFFFFF?text=Map+Location+-+123+Service+Road,+Mumbai" style="width:100%; border-radius:1rem;" alt="Map Location">
     </div>
@@ -93,15 +94,18 @@ include 'header.php';
 
 <script>
     const contactForm = document.getElementById('contactForm');
+
     if (contactForm) {
         contactForm.addEventListener('submit', async (e) => {
             e.preventDefault();
+
             const result = await postJSON('', {
                 action: 'contact_message',
                 name: document.getElementById('contactName').value,
                 email: document.getElementById('contactEmail').value,
                 message: document.getElementById('contactMessage').value
             });
+
             if (result.success) {
                 showToast(result.message);
                 contactForm.reset();

@@ -1,28 +1,26 @@
+
 <?php
 // dashboard.php - User Dashboard Page
 session_start();
 
+// Check whether the user is logged in
 if (!isset($_SESSION['user_logged_in']) || $_SESSION['user_logged_in'] !== true) {
-    $_SESSION['user_logged_in'] = true;
-    $_SESSION['user_name'] = 'John Doe';
-    $_SESSION['user_email'] = 'peter.john@email.com';
-    $_SESSION['user_phone'] = '01234567890';
+    header('Location: login.php');
+    exit;
 }
 
-$currentUser = $_SESSION['user_name'];
+$currentUser = $_SESSION['user_name'] ?? '';
 
-// Handle AJAX
+// Handle AJAX logout
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_SERVER['HTTP_X_REQUESTED_WITH'])) {
     header('Content-Type: application/json');
+
     $input = json_decode(file_get_contents('php://input'), true);
-    
+
     if ($input && isset($input['action']) && $input['action'] === 'logout') {
+        session_unset();
         session_destroy();
-        session_start();
-        $_SESSION['user_logged_in'] = true;
-        $_SESSION['user_name'] = 'John Doe';
-        $_SESSION['user_email'] = 'peter.john@email.com';
-        $_SESSION['user_phone'] = '01234567890';
+
         echo json_encode(['success' => true]);
         exit;
     }
@@ -38,7 +36,7 @@ include 'header.php';
         color: white; padding: 2rem; border-radius: 1rem; margin-bottom: 2rem;
     }
     .dashboard-hero h2 { font-size: 2rem; margin-bottom: 0.5rem; }
-    
+
     .stats-grid {
         display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
         gap: 1.5rem; margin-bottom: 2rem;
@@ -49,7 +47,7 @@ include 'header.php';
     }
     .stat-card i { font-size: 2rem; margin-bottom: 0.5rem; }
     .stat-card h3 { font-size: 1.8rem; }
-    
+
     .profile-card {
         background: linear-gradient(135deg, var(--primary-dark) 0%, var(--primary) 100%);
         padding: 1.5rem; border-radius: 1rem; margin-bottom: 2rem; color: white;
@@ -77,21 +75,21 @@ include 'header.php';
         <h2><i class="fas fa-tachometer-alt"></i> Welcome, <?php echo htmlspecialchars($currentUser); ?>!</h2>
         <p>At your Plumber Home, we are here to help you with all your plumbing needs.</p>
     </div>
-    
+
     <div class="stats-grid">
         <div class="stat-card"><i class="fas fa-wrench"></i><h3>Plumbed</h3><p>Service Status</p></div>
         <div class="stat-card"><i class="fas fa-broom"></i><h3>Cleaned</h3><p>Service Status</p></div>
         <div class="stat-card"><i class="fas fa-calendar-check"></i><h3>Scheduled</h3><p>Service Status</p></div>
         <div class="stat-card"><i class="fas fa-check-circle"></i><h3>Completed</h3><p>Status</p></div>
     </div>
-    
+
     <div class="profile-card">
         <h3><i class="fas fa-user"></i> Profile</h3>
         <p><strong><?php echo htmlspecialchars($currentUser); ?></strong></p>
-        <p><?php echo htmlspecialchars($_SESSION['user_email']); ?></p>
-        <p><?php echo htmlspecialchars($_SESSION['user_phone']); ?></p>
+        <p><?php echo htmlspecialchars($_SESSION['user_email'] ?? ''); ?></p>
+        <p><?php echo htmlspecialchars($_SESSION['user_phone'] ?? ''); ?></p>
     </div>
-    
+
     <div class="bookings-table">
         <h3><i class="fas fa-calendar-alt"></i> My Bookings</h3>
         <table>
@@ -104,7 +102,7 @@ include 'header.php';
                     ['service' => 'Plumbing', 'date' => '25 May, 2024', 'time' => '10:00 AM', 'status' => 'Completed'],
                     ['service' => 'Cleaning', 'date' => '27 May, 2024', 'time' => '12:00 PM', 'status' => 'Completed']
                 ];
-                
+
                 if (isset($_SESSION['bookings']) && count($_SESSION['bookings']) > 0) {
                     foreach (array_reverse($_SESSION['bookings']) as $booking) {
                         echo "<tr>";
@@ -115,7 +113,7 @@ include 'header.php';
                         echo "</tr>";
                     }
                 }
-                
+
                 foreach ($defaultBookings as $booking) {
                     echo "<tr>";
                     echo "<td>{$booking['service']}</td>";

@@ -1,22 +1,67 @@
+
 <?php
 session_start();
-include 'db.php';
+require_once 'db.php';
+
+$error = '';
 
 if (isset($_POST['login'])) {
-    $email = $_POST['email'];
-    $password = $_POST['password'];
 
-    $res = $conn->query("SELECT * FROM users 
-                         WHERE email='$email' AND password='$password'");
+    // Get and clean form values
+    $email = strtolower(trim($_POST['email'] ?? ''));
+    $password = $_POST['password'] ?? '';
 
-    if ($res->num_rows > 0) {
-        $user = $res->fetch_assoc();
-        $_SESSION['user'] = $user['name'];
+    if ($email === '' || $password === '') {
 
-        header("Location: home.php");
-        exit();
+        $error = "Please enter your email and password.";
+
     } else {
-        $error = "Invalid Email or Password!";
+
+        // Find registered user
+        $stmt = $conn->prepare(
+            "SELECT id, name, email, password FROM users WHERE email = ? LIMIT 1"
+        );
+
+        if (!$stmt) {
+            $error = "Database query failed. Please try again.";
+
+        } else {
+
+            $stmt->bind_param("s", $email);
+            $stmt->execute();
+
+            $result = $stmt->get_result();
+            $user = $result->fetch_assoc();
+
+            if ($user) {
+
+                // Verify entered password against stored hash
+                if (password_verify($password, $user['password'])) {
+
+                    // Regenerate session ID
+                    session_regenerate_id(true);
+
+                    // Store actual registered user details
+                    $_SESSION['user'] = $user['name'];
+                    $_SESSION['user_id'] = $user['id'];
+                    $_SESSION['user_email'] = $user['email'];
+                    $_SESSION['user_logged_in'] = true;
+                    $_SESSION['user_name'] = $user['name'];
+
+                    // Redirect after successful login
+                    header("Location: home.php");
+                    exit();
+
+                } else {
+                    $error = "Password does not match!";
+                }
+
+            } else {
+                $error = "Email not found in database!";
+            }
+
+            $stmt->close();
+        }
     }
 }
 ?>
@@ -30,7 +75,7 @@ if (isset($_POST['login'])) {
 body {
     margin: 0;
     font-family: 'Segoe UI', sans-serif;
-    background: linear-gradient(135deg, #ffffff, #FFA500);
+    background: linear-gradient(135deg, #bdb9d6, rgb(47, 14, 233));
     height: 100vh;
     display: flex;
     justify-content: center;
@@ -40,7 +85,7 @@ body {
 /* Glass Card */
 .container {
     backdrop-filter: blur(12px);
-    background: rgba(255,255,255,0.15);
+    background: rgba(117, 129, 84, 0.56);
     border-radius: 15px;
     padding: 40px;
     width: 320px;
@@ -56,6 +101,7 @@ body {
     border-radius: 50%;
     box-shadow: 0 4px 10px rgba(0,0,0,0.3);
 }
+
 h2 {
     margin-bottom: 20px;
 }
@@ -72,6 +118,7 @@ input {
     border-radius: 6px;
     border: none;
     outline: none;
+    box-sizing: border-box;
 }
 
 /* Show password */
@@ -88,7 +135,7 @@ input {
 button {
     width: 100%;
     padding: 10px;
-    background: linear-gradient(to right, #007BFF, #FFA500);
+    background: linear-gradient(to right, #000000, #000000);
     border: none;
     color: white;
     font-weight: bold;
@@ -119,31 +166,57 @@ a {
 
 <div class="container">
 
-<!-- LOGO -->
-<img src="logo.png.jpeg" class="logo">
-<h2>Home Services</h2>
+    <!-- LOGO -->
+    <img src="logo.png.jpeg" class="logo">
 
-<?php if (isset($error)) echo "<p class='error'>$error</p>"; ?>
+    <h2>Home Services</h2>
 
-<form method="POST">
+    <?php if ($error !== ''): ?>
+        <p class="error">
+            <?php echo htmlspecialchars($error); ?>
+        </p>
+    <?php endif; ?>
 
-    <input type="email" name="email" placeholder="Enter Email" required>
+    <form method="POST" action="">
 
-    <div class="input-box">
-        <input type="password" name="password" id="password" placeholder="Enter Password" required>
-        <span class="toggle" onclick="togglePassword()">👁️</span>
-    </div>
+        <input
+            type="email"
+            name="email"
+            placeholder="Enter Email"
+            value="<?php echo htmlspecialchars($_POST['email'] ?? ''); ?>"
+            required
+        >
 
-    <button type="submit" name="login">Login</button>
-</form>
+        <div class="input-box">
 
-<p>Don't have an account? <a href="register.php">Register</a></p>
+            <input
+                type="password"
+                name="password"
+                id="password"
+                placeholder="Enter Password"
+                required
+            >
+
+            <span class="toggle" onclick="togglePassword()">👁️</span>
+
+        </div>
+
+        <button type="submit" name="login">Login</button>
+
+    </form>
+
+    <p>
+        Don't have an account?
+        <a href="register.php">Register</a>
+    </p>
 
 </div>
 
 <script>
 function togglePassword() {
+
     var pass = document.getElementById("password");
+
     pass.type = (pass.type === "password") ? "text" : "password";
 }
 </script>

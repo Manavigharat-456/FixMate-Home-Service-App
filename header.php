@@ -1,27 +1,34 @@
+
 <?php
 // header.php - Common header for all pages
-session_start();
 
-// Auto-login for demo
-if (!isset($_SESSION['user_logged_in']) || $_SESSION['user_logged_in'] !== true) {
-    $_SESSION['user_logged_in'] = true;
-    $_SESSION['user_name'] = 'John Doe';
-    $_SESSION['user_email'] = 'peter.john@email.com';
-    $_SESSION['user_phone'] = '01234567890';
+// Start session only if it is not already started
+if (session_status() === PHP_SESSION_NONE) {
+    session_start();
 }
 
-$currentUser = $_SESSION['user_name'] ?? 'John Doe';
+// Check whether user is logged in
+$isLoggedIn = isset($_SESSION['user']) && !empty($_SESSION['user']);
+
+$currentUser = $isLoggedIn ? $_SESSION['user'] : null;
+
 $currentPage = basename($_SERVER['PHP_SELF'], '.php');
 ?>
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
     <title>FixMate - <?php echo ucfirst($currentPage); ?> | Complete Home Services</title>
+
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+
     <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+
     <style>
+
         * {
             margin: 0;
             padding: 0;
@@ -109,7 +116,8 @@ $currentPage = basename($_SERVER['PHP_SELF'], '.php');
             transition: 0.3s;
         }
 
-        .nav-links a:hover, .nav-links a.active {
+        .nav-links a:hover,
+        .nav-links a.active {
             color: var(--primary);
         }
 
@@ -187,7 +195,8 @@ $currentPage = basename($_SERVER['PHP_SELF'], '.php');
             color: var(--accent);
         }
 
-        .footer-col p, .footer-col a {
+        .footer-col p,
+        .footer-col a {
             color: #d1e0eb;
             text-decoration: none;
             margin-bottom: 0.5rem;
@@ -258,32 +267,96 @@ $currentPage = basename($_SERVER['PHP_SELF'], '.php');
                 flex-direction: column;
                 gap: 1rem;
             }
+
             .nav-links {
                 flex-wrap: wrap;
                 justify-content: center;
                 gap: 1rem;
             }
         }
+
     </style>
 </head>
+
 <body>
 
 <div id="toast" class="toast-msg"></div>
 
+<!-- Navbar -->
 <nav class="navbar">
+
     <div class="logo">
-        <div class="logo-img"><i class="fas fa-tools"></i></div>
+        <div class="logo-img">
+            <i class="fas fa-tools"></i>
+        </div>
+
         <h1>Fix<span>Mate</span></h1>
     </div>
+
     <ul class="nav-links">
-        <li><a href="index.php" class="<?php echo $currentPage == 'index' ? 'active' : ''; ?>">Home</a></li>
-        <li><a href="services.php" class="<?php echo $currentPage == 'services' ? 'active' : ''; ?>">Services</a></li>
-        <li><a href="about.php" class="<?php echo $currentPage == 'about' ? 'active' : ''; ?>">About</a></li>
-        <li><a href="contact.php" class="<?php echo $currentPage == 'contact' ? 'active' : ''; ?>">Contact</a></li>
-        <li><a href="dashboard.php" class="<?php echo $currentPage == 'dashboard' ? 'active' : ''; ?>">Dashboard</a></li>
-        <li class="user-greeting">
-            <span><i class="fas fa-user-circle"></i> <?php echo htmlspecialchars($currentUser); ?></span>
-            <button class="logout-btn" id="logoutBtn">Logout</button>
+
+        <li>
+            <a href="index.php"
+               class="<?php echo $currentPage == 'index' ? 'active' : ''; ?>">
+                Home
+            </a>
         </li>
+
+        <li>
+            <a href="services.php"
+               class="<?php echo $currentPage == 'services' ? 'active' : ''; ?>">
+                Services
+            </a>
+        </li>
+
+        <li>
+            <a href="about.php"
+               class="<?php echo $currentPage == 'about' ? 'active' : ''; ?>">
+                About
+            </a>
+        </li>
+
+        <li>
+            <a href="contact.php"
+               class="<?php echo $currentPage == 'contact' ? 'active' : ''; ?>">
+                Contact
+            </a>
+        </li>
+
+        <?php if ($isLoggedIn): ?>
+
+            <li>
+                <a href="dashboard.php"
+                   class="<?php echo $currentPage == 'dashboard' ? 'active' : ''; ?>">
+                    Dashboard
+                </a>
+            </li>
+
+            <li class="user-greeting">
+
+                <span>
+                    <i class="fas fa-user-circle"></i>
+                    <?php echo htmlspecialchars($currentUser, ENT_QUOTES, 'UTF-8'); ?>
+                </span>
+
+                <button class="logout-btn" id="logoutBtn">
+                    Logout
+                </button>
+
+            </li>
+
+        <?php else: ?>
+
+            <li>
+                <a href="login.php">Login</a>
+            </li>
+
+            <li>
+                <a href="register.php">Register</a>
+            </li>
+
+        <?php endif; ?>
+
     </ul>
+
 </nav>
