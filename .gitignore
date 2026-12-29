@@ -1,0 +1,12 @@
+
+# Local database configuration
+db.php
+
+# Temporary and test files
+test.php
+
+# Environment files
+.env
+
+# IDE settings
+.vscode/
